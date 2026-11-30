@@ -134,7 +134,7 @@ pipeline {
                                 fingerprint: true
 
                 emailext(
-                    to: lionelhiefou@gmail.com ,
+                    to: 'lionelhiefou@gmail.com',
                     subject: "SUCCESS - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
                     body: """
         Hallo,
@@ -159,7 +159,7 @@ pipeline {
 
             failure {
                 emailext(
-                    to: lionehiefou@gmail.com ,
+                    to: 'lionelhiefou@gmail.com',
                     subject: "FAILURE - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
                     body: """
         Hallo,
