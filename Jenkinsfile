@@ -123,14 +123,61 @@ pipeline {
         }
     }
 
-    post {
-        always {
-            junit 'target/surefire-reports/TEST-*.xml'
+    
+        post {
+            always {
+                junit 'target/surefire-reports/TEST-*.xml'
+            }
+
+            success {
+                archiveArtifacts artifacts: 'target/*.jar',
+                                fingerprint: true
+
+                emailext(
+                    to: lionelhiefou@gmail.com,
+                    subject: "SUCCESS - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: """
+        Hallo,
+
+        Die CI/CD-Pipeline wurde erfolgreich ausgeführt.
+
+        Projekt: ${env.JOB_NAME}
+        Build-Nummer: ${env.BUILD_NUMBER}
+        Status: SUCCESS
+
+        Docker-Image:
+        leohief/ci-cd-learning:${env.BUILD_NUMBER}
+
+        Build-Details:
+        ${env.BUILD_URL}
+
+        Viele Grüße
+        Jenkins
+        """
+                )
+            }
+
+            failure {
+                emailext(
+                    to: lionehiefou@gmail.com,
+                    subject: "FAILURE - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: """
+        Hallo,
+
+        Die CI/CD-Pipeline ist fehlgeschlagen.
+
+        Projekt: ${env.JOB_NAME}
+        Build-Nummer: ${env.BUILD_NUMBER}
+        Status: FAILURE
+
+        Bitte überprüfe die Konsolenausgabe:
+        ${env.BUILD_URL}console
+
+        Viele Grüße
+        Jenkins
+        """
+                )
+            }
         }
 
-        success {
-            archiveArtifacts artifacts: 'target/*.jar',
-                             fingerprint: true
-        }
-    }
 }
