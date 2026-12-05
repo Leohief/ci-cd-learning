@@ -50,6 +50,7 @@ pipeline {
         }
 
 
+        
         stage('Docker Compose Test') {
             steps {
                 withCredentials([
@@ -62,11 +63,13 @@ pipeline {
                     powershell '''
                         $ErrorActionPreference = "Stop"
 
-                        $docker = "C:/Users/HP/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe"
-                        $dockerHost = "npipe:////./pipe/dockerDesktopLinuxEngine"
+                        $compose = "C:/Users/HP/AppData/Local/Programs/DockerDesktop/resources/bin/docker-compose.exe"
+
+                        $env:DOCKER_HOST = "npipe:////./pipe/dockerDesktopLinuxEngine"
+
                         $project = "cicd-jenkins-$env:BUILD_NUMBER"
 
-                        & $docker --host $dockerHost compose version
+                        & $compose version
 
                         if ($LASTEXITCODE -ne 0) {
                             throw "Docker Compose nicht verfügbar"
@@ -75,7 +78,7 @@ pipeline {
                         try {
                             Write-Host "Docker Compose Test gestartet"
 
-                            & $docker --host $dockerHost compose -p $project -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from app
+                            & $compose -p $project -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from app
 
                             if ($LASTEXITCODE -ne 0) {
                                 throw "Docker Compose Test fehlgeschlagen"
@@ -86,7 +89,7 @@ pipeline {
                         finally {
                             Write-Host "Testumgebung wird entfernt"
 
-                            & $docker --host $dockerHost compose -p $project -f compose.test.yaml down -v
+                            & $compose -p $project -f compose.test.yaml down -v
 
                             if ($LASTEXITCODE -ne 0) {
                                 throw "Cleanup fehlgeschlagen"
@@ -96,6 +99,7 @@ pipeline {
                 }
             }
         }
+
 
 
         stage('Docker Tag') {
