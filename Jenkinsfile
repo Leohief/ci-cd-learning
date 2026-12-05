@@ -49,6 +49,55 @@ pipeline {
             }
         }
 
+
+        stage('Docker Compose Test') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'postgres-credentials',
+                        usernameVariable: 'POSTGRES_USER',
+                        passwordVariable: 'POSTGRES_PASSWORD'
+                    )
+                ]) {
+                    powershell '''
+                        $ErrorActionPreference = "Stop"
+
+                        $docker = "C:/Users/HP/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe"
+                        $dockerHost = "npipe:////./pipe/dockerDesktopLinuxEngine"
+                        $project = "cicd-jenkins-$env:BUILD_NUMBER"
+
+                        & $docker --host $dockerHost compose version
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Docker Compose nicht verfügbar"
+                        }
+
+                        try {
+                            Write-Host "Docker Compose Test gestartet"
+
+                            & $docker --host $dockerHost compose -p $project -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from app
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Docker Compose Test fehlgeschlagen"
+                            }
+
+                            Write-Host "Docker Compose Test erfolgreich"
+                        }
+                        finally {
+                            Write-Host "Testumgebung wird entfernt"
+
+                            & $docker --host $dockerHost compose -p $project -f compose.test.yaml down -v
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Cleanup fehlgeschlagen"
+                            }
+                        }
+                    '''
+                }
+            }
+        }
+
+
         stage('Docker Tag') {
             steps {
                 bat '"C:\\Users\\HP\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" --host npipe:////./pipe/dockerDesktopLinuxEngine tag ci-cd-learning:%BUILD_NUMBER% leohief/ci-cd-learning:%BUILD_NUMBER%'
